@@ -249,42 +249,36 @@ ld=function(rsids,effect_alleles,ld_ref_file=NULL,writeable_directory=getwd(),pl
   if(need_bim) {
     bf=paste0(ld_ref_file,'.bim')
     if(!file.exists(bf)) stop(paste0(bf,' does not exist but it must'))
-    bim=fread(bf) %>% as.data.frame();
+    bim=fread(bf,header=FALSE) %>% as.data.frame()
     colnames(bim)=c('chr','rsid','x','position','a1','a2')
-    if(!is.null(chromosome)) bim=bim %>% filter(chr %in% chromosome)
-    ri=rsids[rsids %in% bim$rsid]
-    ea=effect_alleles[rsids %in% bim$rsid]
-    bim=bim %>% left_join(data.frame(rsid=ri,effect_allele=ea)) %>% arrange(rsid)
-    ix=sapply(ri,function(h) which(bim$rsid==h))
-    bim=bim %>% arrange(position)
-    # directly calculate LD
-    setwd(writeable_directory)
-    rd=temp_file_prefix
-    write.table(bim$rsid,paste0(rd,'.txt'),row.names=F,quote=F,col.names=F)
-    cmd=paste0(plink_exec,' --bfile ',ld_ref_file,' --r square --extract ',rd,'.txt --out ',rd)
-    oo=system(cmd,intern=T)
-    ld=fread=paste0(rd,'.ld') %>% as.matrix()
-    ld=ld[ix,ix]
-    bim=bim[ix,]
-    rownames(ld)=colnames(ld)=bim$rsid
-    signmat=ifelse(bim$ea==bim$a1,1,-1)
-    oo=system(paste0('rm ',rd,'*'),intern=T)
-    out=list(ld=ld,signmat=signmat)
-    if(verbose) cat('`signmat` is a vector of constants to multiple your Z-statistics by since their effect alleles did not match the A1 alleles in the .bim file')
-    out
-  } else {
-    # directly calculate LD
-    setwd(writeable_directory)
-    rd=temp_file_prefix
-    write.table(rsids,paste0(rd,'.txt'),row.names=F,quote=F,col.names=F)
-    cmd=paste0(plink_exec,' --bfile ',ld_ref_file,' --r square --extract ',rd,'.txt --out ',rd)
-    oo=system(cmd,intern=T)
-    ld=fread(paste0(rd,'.ld')) %>% as.matrix()
-    oo=system(paste0('rm ',rd,'*'),intern=T)
-    out=list(ld=ld,signmat=rep(1,nrow(ld)))
-    colnames(out$ld)=rownames(out$ld)=rsids
+    if(!is.null(chromosome)) bim=bim %>% dplyr::filter(chr %in% chromosome)
+    keep=rsids %in% bim$rsid
+    rsids=rsids[keep]
+    effect_alleles=effect_alleles[keep]
+    ea_by_rsid=stats::setNames(effect_alleles,rsids)
   }
-  return(out)
+  # unique temp file stem inside writeable_directory; only these files are removed afterwards
+  rd=tempfile(pattern=paste0(temp_file_prefix,'gent_ld_'),tmpdir=writeable_directory)
+  on.exit(unlink(paste0(rd,c('.txt','.ld','.log','.nosex','.snplist'))),add=TRUE)
+  write.table(rsids,paste0(rd,'.txt'),row.names=F,quote=F,col.names=F)
+  cmd=paste0(plink_exec,' --bfile ',shQuote(ld_ref_file),' --r square --write-snplist --extract ',shQuote(paste0(rd,'.txt')),' --out ',shQuote(rd))
+  oo=system(cmd,intern=T)
+  if(!file.exists(paste0(rd,'.ld'))) stop(paste0('PLINK did not produce an LD matrix. Command was:\n',cmd,'\n',paste(oo,collapse='\n')))
+  ld=fread(paste0(rd,'.ld'),header=FALSE) %>% as.matrix()
+  # PLINK returns SNPs in .bim order; put them back in the order the user gave
+  plink_snps=fread(paste0(rd,'.snplist'),header=FALSE)[[1]]
+  rownames(ld)=colnames(ld)=plink_snps
+  rsids=rsids[rsids %in% plink_snps]
+  ld=ld[rsids,rsids,drop=FALSE]
+  if(need_bim) {
+    effect_alleles=unname(ea_by_rsid[rsids])
+    a1=bim$a1[match(rsids,bim$rsid)]
+    signmat=ifelse(toupper(effect_alleles)==toupper(a1),1,-1)
+    if(verbose) cat('`signmat` is a vector of constants to multiply your Z-statistics by since their effect alleles did not match the A1 alleles in the .bim file\n')
+  } else {
+    signmat=rep(1,nrow(ld))
+  }
+  list(ld=ld,signmat=signmat)
 }
 
 #' Genome-wide gene-based association test (GenT)
