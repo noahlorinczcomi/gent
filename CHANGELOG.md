@@ -6,6 +6,40 @@ Base URL for commits: `https://github.com/noahlorinczcomi/gent/commit/<hash>`
 
 ---
 
+## 2026-12-10 — v0.1.1
+
+- chore: release v0.1.1 (`Version: 0.1` → `0.1.1` in `DESCRIPTION`)
+- ci: add R CMD check workflow and README badge (#21) — [`900544e`](https://github.com/noahlorinczcomi/gent/commit/900544eeab6578dde4c7937c583735f37ab60277)
+- fix: pass R CMD check and repair ld() (#20) (`NAMESPACE` now imports dplyr/ggplot2, so `%>%` works without attaching dplyr; `ld()` works again and no longer changes the working directory or deletes unrelated files) — [`40b8ff7`](https://github.com/noahlorinczcomi/gent/commit/40b8ff7a6e3a049f2b1d6215822f1842c7a40b22)
+
+## 2026-07-01
+
+- docs: README decoration (#19) — [`850c1fc`](https://github.com/noahlorinczcomi/gent/commit/850c1fca74969c28b59965511970dff003c58096)
+
+## 2026-06-16 — v0.1.0
+
+- feat: verbose cli with new window size default (#18) — [`c63487e`](https://github.com/noahlorinczcomi/gent/commit/c63487eae1d6bc2b629da433a36b14f3a8c988f0)
+
+## 2026-05-23
+
+- chore: cleaning deprecated files (#17) — [`0436f44`](https://github.com/noahlorinczcomi/gent/commit/0436f44424c9bd05b9a45864debb0c91afcb2b58)
+
+## 2026-05-17
+
+- docs: clean tl;dr — [`9f36f76`](https://github.com/noahlorinczcomi/gent/commit/9f36f76128d36eb0e3dd365cb7ec200d31ea5718) · [`66170ef`](https://github.com/noahlorinczcomi/gent/commit/66170ef2b821f11217967bc305da2b3e1c522233)
+- docs: add tl;dr — [`2e9f8d2`](https://github.com/noahlorinczcomi/gent/commit/2e9f8d200da0944cbde1d808481a0a2822fbda34)
+- docs: update publication — [`9082199`](https://github.com/noahlorinczcomi/gent/commit/908219986357db36d053e4096256549246a62337)
+- feat: Cli (#16) — [`9b97888`](https://github.com/noahlorinczcomi/gent/commit/9b978883be95d0504ed06be0fd4b66263ba7bb4f)
+
+## 2026-05-15
+
+- chore: ignore files — [`5bb9ef4`](https://github.com/noahlorinczcomi/gent/commit/5bb9ef4accf79725755dfb027ed28b4457cc89ce)
+- feat: allow adjusting SuSiE L (#15) — [`050f918`](https://github.com/noahlorinczcomi/gent/commit/050f918dddffe5b9e535e05b33d948959677989f)
+
+## 2026-04-28
+
+- feat: GenT CLI with R (#14) — [`e291483`](https://github.com/noahlorinczcomi/gent/commit/e2914831458bbdf9fd684f92bc845fe58ef416ca)
+
 ## 2026-04-25
 
 - fix: remove CI/CD workflow — [`64c5d41`](https://github.com/noahlorinczcomi/gent/commit/64c5d41a05430151f412e1ed6156e8f10c08b90f)
