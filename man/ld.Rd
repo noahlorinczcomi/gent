@@ -27,7 +27,13 @@ ld(
 
 \item{plink_exec}{command to execute PLINK from the command line, typically just 'plink'.}
 
+\item{chromosome}{optional chromosome(s) to restrict the \code{.bim} file to before matching \code{rsids}. Only used if \code{need_bim=TRUE}.}
+
+\item{need_bim}{if TRUE, read the \code{.bim} file to match \code{rsids} and align effect alleles to the reference A1 allele. If FALSE, \code{rsids} are passed to PLINK as given and no allele alignment is done.}
+
 \item{verbose}{should a statement about your effect alleles and those in the LD reference be printed to the console?}
+
+\item{temp_file_prefix}{prefix for the temporary files PLINK writes in \code{writeable_directory}. They are deleted afterwards.}
 }
 \value{
 \itemize{
@@ -39,10 +45,12 @@ ld(
 This function can externally use PLINK to estimate the matrix of LD correlations between a set of SNPs.
 }
 \examples{
+\dontrun{
 # Example for 10 SNPs
 rs=paste0('rs',1:10)
 ea=sample(c('A','C','T','G'),10,replace=T)
 ld_ref='~/1kg.v3/EUR'
 wd=getwd()
 ld(rs,ea,ld_ref,wd,plink_exec='plink',verbose=TRUE)
+}
 }

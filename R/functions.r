@@ -191,6 +191,7 @@ mugent_pleio=function(Z,ldlist,alpha=0.05) {
 #' This function returns the posterior probability that a gene is only associated with one population/trait in a pair, pairwise for all available populations/traits.
 #' @param Z matrix of Z-statistics from GWAS. Rows are SNPs and columns are populations.
 #' @param ldlist list of population-specific LD matrices whose ordering corresponds to the column ordering of \code{Z}
+#' @param verbose TRUE if a header describing the returned matrix should be printed to the console, FALSE otherwise
 #' @return This function returns a matrix of pairwise comparisons between populations/traits. Non-missing values in this matrix represent posterior probabilities that the gene is only associated with one of the two traits/populations.
 #' @export
 #' @examples
@@ -224,7 +225,10 @@ mugent_sel=function(Z,ldlist,verbose=T) {
 #' @param ld_ref_file filename (without extension) of LD reference panel in PLINK (.bim/.bed/.fam) format.
 #' @param writeable_directory a directory in which you have read-write access. Files will be created in this directory then deleted from it.
 #' @param plink_exec command to execute PLINK from the command line, typically just 'plink'.
+#' @param chromosome optional chromosome(s) to restrict the \code{.bim} file to before matching \code{rsids}. Only used if \code{need_bim=TRUE}.
+#' @param need_bim if TRUE, read the \code{.bim} file to match \code{rsids} and align effect alleles to the reference A1 allele. If FALSE, \code{rsids} are passed to PLINK as given and no allele alignment is done.
 #' @param verbose should a statement about your effect alleles and those in the LD reference be printed to the console?
+#' @param temp_file_prefix prefix for the temporary files PLINK writes in \code{writeable_directory}. They are deleted afterwards.
 #' @return
 #' \itemize{
 #' \item \code{ld}: LD matrix. Rows and columns are in the original order provided to this function, filtered to only those present in the LD reference.
@@ -232,54 +236,49 @@ mugent_sel=function(Z,ldlist,verbose=T) {
 #' }
 #' @export
 #' @examples
+#' \dontrun{
 #' # Example for 10 SNPs
 #' rs=paste0('rs',1:10)
 #' ea=sample(c('A','C','T','G'),10,replace=T)
 #' ld_ref='~/1kg.v3/EUR'
 #' wd=getwd()
 #' ld(rs,ea,ld_ref,wd,plink_exec='plink',verbose=TRUE)
+#' }
 ld=function(rsids,effect_alleles,ld_ref_file=NULL,writeable_directory=getwd(),plink_exec='plink',chromosome=NULL,need_bim=TRUE,verbose=T,temp_file_prefix='') {
-  library(data.table);library(dplyr)
   if(is.null(ld_ref_file)) stop('you must specify an LD reference in PLINK format without file extension')
   if(need_bim) {
     bf=paste0(ld_ref_file,'.bim')
     if(!file.exists(bf)) stop(paste0(bf,' does not exist but it must'))
-    bim=fread(bf) %>% as.data.frame();
+    bim=fread(bf,header=FALSE) %>% as.data.frame()
     colnames(bim)=c('chr','rsid','x','position','a1','a2')
-    if(!is.null(chromosome)) bim=bim %>% filter(chr %in% chromosome)
-    ri=rsids[rsids %in% bim$rsid]
-    ea=effect_alleles[rsids %in% bim$rsid]
-    bim=bim %>% left_join(data.frame(rsid=ri,effect_allele=ea)) %>% arrange(rsid)
-    ix=sapply(ri,function(h) which(bim$rsid==h))
-    bim=bim %>% arrange(position)
-    # directly calculate LD
-    setwd(writeable_directory)
-    rd=temp_file_prefix
-    write.table(bim$rsid,paste0(rd,'.txt'),row.names=F,quote=F,col.names=F)
-    cmd=paste0(plink_exec,' --bfile ',ld_ref_file,' --r square --extract ',rd,'.txt --out ',rd)
-    oo=system(cmd,intern=T)
-    ld=fread=paste0(rd,'.ld') %>% as.matrix()
-    ld=ld[ix,ix]
-    bim=bim[ix,]
-    rownames(ld)=colnames(ld)=bim$rsid
-    signmat=ifelse(bim$ea==bim$a1,1,-1)
-    oo=system(paste0('rm ',rd,'*'),intern=T)
-    out=list(ld=ld,signmat=signmat)
-    if(verbose) cat('`signmat` is a vector of constants to multiple your Z-statistics by since their effect alleles did not match the A1 alleles in the .bim file')
-    out
-  } else {
-    # directly calculate LD
-    setwd(writeable_directory)
-    rd=temp_file_prefix
-    write.table(rsids,paste0(rd,'.txt'),row.names=F,quote=F,col.names=F)
-    cmd=paste0(plink_exec,' --bfile ',ld_ref_file,' --r square --extract ',rd,'.txt --out ',rd)
-    oo=system(cmd,intern=T)
-    ld=fread(paste0(rd,'.ld')) %>% as.matrix()
-    oo=system(paste0('rm ',rd,'*'),intern=T)
-    out=list(ld=ld,signmat=rep(1,nrow(ld)))
-    colnames(out$ld)=rownames(out$ld)=rsids
+    if(!is.null(chromosome)) bim=bim %>% dplyr::filter(chr %in% chromosome)
+    keep=rsids %in% bim$rsid
+    rsids=rsids[keep]
+    effect_alleles=effect_alleles[keep]
+    ea_by_rsid=stats::setNames(effect_alleles,rsids)
   }
-  return(out)
+  # unique temp file stem inside writeable_directory; only these files are removed afterwards
+  rd=tempfile(pattern=paste0(temp_file_prefix,'gent_ld_'),tmpdir=writeable_directory)
+  on.exit(unlink(paste0(rd,c('.txt','.ld','.log','.nosex','.snplist'))),add=TRUE)
+  write.table(rsids,paste0(rd,'.txt'),row.names=F,quote=F,col.names=F)
+  cmd=paste0(plink_exec,' --bfile ',shQuote(ld_ref_file),' --r square --write-snplist --extract ',shQuote(paste0(rd,'.txt')),' --out ',shQuote(rd))
+  oo=system(cmd,intern=T)
+  if(!file.exists(paste0(rd,'.ld'))) stop(paste0('PLINK did not produce an LD matrix. Command was:\n',cmd,'\n',paste(oo,collapse='\n')))
+  ld=fread(paste0(rd,'.ld'),header=FALSE) %>% as.matrix()
+  # PLINK returns SNPs in .bim order; put them back in the order the user gave
+  plink_snps=fread(paste0(rd,'.snplist'),header=FALSE)[[1]]
+  rownames(ld)=colnames(ld)=plink_snps
+  rsids=rsids[rsids %in% plink_snps]
+  ld=ld[rsids,rsids,drop=FALSE]
+  if(need_bim) {
+    effect_alleles=unname(ea_by_rsid[rsids])
+    a1=bim$a1[match(rsids,bim$rsid)]
+    signmat=ifelse(toupper(effect_alleles)==toupper(a1),1,-1)
+    if(verbose) cat('`signmat` is a vector of constants to multiply your Z-statistics by since their effect alleles did not match the A1 alleles in the .bim file\n')
+  } else {
+    signmat=rep(1,nrow(ld))
+  }
+  list(ld=ld,signmat=signmat)
 }
 
 #' Genome-wide gene-based association test (GenT)
@@ -316,6 +315,7 @@ ld=function(rsids,effect_alleles,ld_ref_file=NULL,writeable_directory=getwd(),pl
 #'
 #' @export
 #' @examples
+#' \dontrun{
 #' # Example for Alzheimer's disease GWAS data
 #' gent_genomewide(
 #'   gwas=ad_gwas,
@@ -330,6 +330,7 @@ ld=function(rsids,effect_alleles,ld_ref_file=NULL,writeable_directory=getwd(),pl
 #'   z_statistic='z',
 #'   verbose=TRUE,
 #'   return_snp_gene_pairs=FALSE)
+#' }
 gent_genomewide=function(gwas,
                          KbWindow=50,
                          ld_population='EUR',
@@ -440,7 +441,7 @@ gent_genomewide=function(gwas,
 #' Genome-wide multi-trait/ancestry gene-based association test (MuGenT)
 #'
 #' This function performs multi-trait/ancestry gene-based association testing genome-wide.
-#' @param gwas List of population/trait-specific GWAS summary statistics
+#' @param gwas_list List of population/trait-specific GWAS summary statistics
 #' @param KbWindow Kilobase window used to assign SNPs to genes
 #' @param ld_population_list List of LD populations (see Github Wiki)
 #' @param ld_directory Relative or absolute filepath to LD directory (see Github Wiki)
@@ -490,6 +491,7 @@ gent_genomewide=function(gwas,
 #'
 #' @export
 #' @examples
+#' \dontrun{
 #' # Example for COVID-19 GWAS data in EUR and AFR populations
 #' mugent_genomewide(
 #'   gwas_list = list(EUR=eur_gwas, AFR=afr_gwas),
@@ -504,6 +506,7 @@ gent_genomewide=function(gwas,
 #'   z_statistic_list = list(EUR='z', AFR='z'),
 #'   verbose = TRUE,
 #'   return_snp_gene_pairs = FALSE)
+#' }
 mugent_genomewide=function(
     gwas_list,
     ld_population_list,
@@ -685,6 +688,7 @@ mugent_genomewide=function(
 #'
 #' @export
 #' @examples
+#' \dontrun{
 #' # Example for Alzheimer's disease GWAS data
 #' gent_finemap(
 #'   gent_results=gent_results,
@@ -693,6 +697,7 @@ mugent_genomewide=function(
 #'   index_genes=c('CR1','MYCL'),
 #'   window_kb_width=2000,
 #'   verbose=TRUE)
+#' }
 gent_finemap=function(
     gent_results,
     ld_population,
@@ -834,6 +839,7 @@ gent_finemap=function(
 #'
 #' @export
 #' @examples
+#' \dontrun{
 #' # Example for Alzheimer's disease GWAS data
 #' gent_genomewide(
 #'   gwas=ad_gwas,
@@ -850,6 +856,7 @@ gent_finemap=function(
 #'   standard_error='se',
 #'   verbose=TRUE,
 #'   return_snp_gene_pairs=FALSE)
+#' }
 wgent_genomewide=function(gwas,
                           snp_weights='weights',
                           KbWindow=50,
@@ -997,8 +1004,10 @@ wgent_genomewide=function(gwas,
 #' @return A vector of clumped genes
 #' @export
 #' @examples
+#' \dontrun{
 #' gent_results=gent_genomewide(gwas_data,50,'EUR','ld_directory')
 #' gene_clump(gent_results,'EUR')
+#' }
 gene_clump=function(gentres,
                     ld_population,
                     chromosome='chr',
@@ -1095,8 +1104,10 @@ gene_clump=function(gentres,
 #' @return A \code{ggplot2} object which is a Manhattan plot of gene-based association test P-values
 #' @export
 #' @examples
+#' \dontrun{
 #' gent_results=gent_genomewide(gwas_data,50,'EUR','ld_directory')
 #' gent_manhattan(gent_results)
+#' }
 gent_manhattan=function(gentres,
                         chromosome='chr',
                         gene_position='gene_start',
@@ -1106,7 +1117,7 @@ gent_manhattan=function(gentres,
                         label_genes=FALSE,
                         gene_label='gene',
                         ld_population='EUR') {
-  if(label_genes) require(ggrepel)
+  if(label_genes && !requireNamespace('ggrepel', quietly=TRUE)) stop("package 'ggrepel' is required when label_genes=TRUE")
   chrdf=gentres %>%
     dplyr::mutate(!!sym(chromosome):=as.numeric(!!sym(chromosome)),
                   !!sym(gene_position):=as.numeric(!!sym(gene_position)),
@@ -1149,7 +1160,7 @@ gent_manhattan=function(gentres,
     if(length(clumps)>0) {
       labdf=chrdf %>% dplyr::filter(!!sym(gene_label) %in% names(clumps))
       manplot=manplot +
-        geom_text_repel(aes(newbp,-log10(!!sym(gene_pvalue)),label=!!sym(gene_label)),
+        ggrepel::geom_text_repel(aes(newbp,-log10(!!sym(gene_pvalue)),label=!!sym(gene_label)),
                         max.overlaps=Inf,
                         ylim=c(-log10(significance_threshold),-log10(plot_threshold)),
                         force=10,
@@ -1169,8 +1180,10 @@ gent_manhattan=function(gentres,
 #' @return A \code{ggplot2} object which is a QQ plot of gene-based association test P-values
 #' @export
 #' @examples
+#' \dontrun{
 #' gent_results=gent_genomewide(gwas_data,50,'EUR','ld_directory')
 #' gent_qq(gent_results)
+#' }
 gent_qq=function(gentres,gene_pvalue='pval') {
   pv=as.data.frame(gentres)[,gene_pvalue]
   pv=sort(na.omit(pv))

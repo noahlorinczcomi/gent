@@ -22,6 +22,8 @@ mugent_genomewide(
 )
 }
 \arguments{
+\item{gwas_list}{List of population/trait-specific GWAS summary statistics}
+
 \item{ld_population_list}{List of LD populations (see Github Wiki)}
 
 \item{ld_directory}{Relative or absolute filepath to LD directory (see Github Wiki)}
@@ -47,8 +49,6 @@ mugent_genomewide(
 \item{verbose}{TRUE if progress should be printed to the console, FALSE otherwise}
 
 \item{return_snp_gene_pairs}{If TRUE, will return a chromosome-specific list of tested gene-specific SNP sets annotated by gene}
-
-\item{gwas}{List of population/trait-specific GWAS summary statistics}
 }
 \value{
 A list of dataframes with these components:
@@ -89,18 +89,20 @@ A list of dataframes with these components:
 This function performs multi-trait/ancestry gene-based association testing genome-wide.
 }
 \examples{
+\dontrun{
 # Example for COVID-19 GWAS data in EUR and AFR populations
 mugent_genomewide(
   gwas_list = list(EUR=eur_gwas, AFR=afr_gwas),
   ld_population_list = list(EUR='EUR', AFR='AFR'),
   ld_directory = 'ld_matrices',
-  build 'grch37',
+  build = 'grch37',
   KbWindow = 50,
   snp_list = list(EUR='rsid', AFR='rsid'),
   chromosome_list = list(EUR='#CHR', AFR='#CHR'),
   position_list = list(EUR='POS', AFR='POS'),
   effect_allele_list = list(EUR='ALT', AFR='ALT'),
   z_statistic_list = list(EUR='z', AFR='z'),
-  verbose = TRUE.
+  verbose = TRUE,
   return_snp_gene_pairs = FALSE)
+}
 }

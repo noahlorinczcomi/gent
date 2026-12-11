@@ -74,6 +74,7 @@ A dataframe with these components:
 This function performs gene-based association testing genome-wide using weights.
 }
 \examples{
+\dontrun{
 # Example for Alzheimer's disease GWAS data
 gent_genomewide(
   gwas=ad_gwas,
@@ -90,4 +91,5 @@ gent_genomewide(
   standard_error='se',
   verbose=TRUE,
   return_snp_gene_pairs=FALSE)
+}
 }

@@ -26,6 +26,8 @@ gene_clump(
 
 \item{gene_start}{Gene start position variable name in \code{genedf}}
 
+\item{gene_symbol}{Gene symbol variable name in \code{genedf}}
+
 \item{pval}{Gene-based test statistic P-value variable name in \code{genedf}}
 
 \item{clump_p}{Only genes with a P-value less than this threshold may index a locus for clumping}
@@ -35,8 +37,6 @@ gene_clump(
 \item{clump_r2}{Only genes correlated with lead genes beyond this threshold may be clumped to other genes}
 
 \item{verbose}{TRUE if progress should be printed to the console, FALSE otherwise}
-
-\item{symbol}{Gene symbol variable name in \code{genedf}}
 }
 \value{
 A vector of clumped genes
@@ -45,6 +45,8 @@ A vector of clumped genes
 This function performs PLINK-style clumping of gene-based test statistics
 }
 \examples{
+\dontrun{
 gent_results=gent_genomewide(gwas_data,50,'EUR','ld_directory')
 gene_clump(gent_results,'EUR')
+}
 }
