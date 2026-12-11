@@ -42,6 +42,8 @@ A \code{ggplot2} object which is a Manhattan plot of gene-based association test
 This function generates a Manhattan plot of gene-based test statistics
 }
 \examples{
+\dontrun{
 gent_results=gent_genomewide(gwas_data,50,'EUR','ld_directory')
 gent_manhattan(gent_results)
+}
 }

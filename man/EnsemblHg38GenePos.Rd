@@ -11,7 +11,7 @@ Each row in this data set is a unique pair of HGNC gene symbols and Ensembl IDs.
 Ensembl hg38 coordinates downloaded from the Biomart web tool.
 }
 \usage{
-EnsemblHg38GenePos
+data(EnsemblHg38GenePos)
 }
 \description{
 Each row in this data set is a unique pair of HGNC gene symbols and Ensembl IDs. Their chromosomes, start, end, and base pair midpoint positions are provided.

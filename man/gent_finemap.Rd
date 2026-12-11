@@ -19,6 +19,7 @@ gent_finemap(
   R_ridge_penalty = 0,
   clump_p = 0.05/12727,
   clump_r2 = 0.01,
+  susie_L = 10,
   verbose = TRUE,
   index = NULL,
   ...
@@ -53,9 +54,13 @@ gent_finemap(
 
 \item{clump_r2}{Gene-gene squared correlation upper threshold to use when finding loci in which to perform fine-mapping (only envoked if \code{index_genes} is NULL). Genes correlated below the square root of this threshold will be considered as tagging separate loci.}
 
+\item{susie_L}{\code{L} param in \code{susieR::susie_rss()}; the number of credible sets to allow. Capped at the number of tested variants.}
+
 \item{verbose}{TRUE if progress should be printed to the console, FALSE otherwise}
 
 \item{index}{Gene index file. see \code{data(EnsemblHg19GenePos)} for the expected format.}
+
+\item{...}{Additional arguments passed to \code{susieR::susie_rss()}.}
 }
 \value{
 A dataframe with these components:
@@ -72,6 +77,7 @@ A dataframe with these components:
 This function performs fine-mapping of gene-based association tests statistics.
 }
 \examples{
+\dontrun{
 # Example for Alzheimer's disease GWAS data
 gent_finemap(
   gent_results=gent_results,
@@ -80,4 +86,5 @@ gent_finemap(
   index_genes=c('CR1','MYCL'),
   window_kb_width=2000,
   verbose=TRUE)
+}
 }

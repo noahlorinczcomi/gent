@@ -11,7 +11,7 @@ This dataset is a list where each element is a matrix of correlations between ge
 Genes tested using the 1000 Genomes Phase 3 Admixed American reference panel
 }
 \usage{
-AMRGenTStatLD
+data(AMRGenTStatLD)
 }
 \description{
 Each entry in this list is a chromosome-specific matrix of correlations between GenT test statistics under the gene-based null hypothesis (-+/50Kb SNP-gene assignment).

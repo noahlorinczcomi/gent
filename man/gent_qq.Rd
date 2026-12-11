@@ -18,6 +18,8 @@ A \code{ggplot2} object which is a QQ plot of gene-based association test P-valu
 This function generates a quantile-quantile plot of gene-based test statistics
 }
 \examples{
+\dontrun{
 gent_results=gent_genomewide(gwas_data,50,'EUR','ld_directory')
 gent_qq(gent_results)
+}
 }

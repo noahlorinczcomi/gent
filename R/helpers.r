@@ -12,7 +12,6 @@ f_meff=function(ldlist) {
 # soft thresholing function
 S=function(x,lambda) sapply(x,function(h) sign(h)*max(c(0,abs(h)-lambda)))
 penmu=function(z,LD,upper=qnorm(0.975),reg_constant=1) {
-  library(mvnfast)
   lams=seq(0,upper,0.05)
   pens=likes=regs=c()
   for(i in 1:length(lams)) {

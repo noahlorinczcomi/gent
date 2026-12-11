@@ -10,6 +10,8 @@ mugent_sel(Z, ldlist, verbose = T)
 \item{Z}{matrix of Z-statistics from GWAS. Rows are SNPs and columns are populations.}
 
 \item{ldlist}{list of population-specific LD matrices whose ordering corresponds to the column ordering of \code{Z}}
+
+\item{verbose}{TRUE if a header describing the returned matrix should be printed to the console, FALSE otherwise}
 }
 \value{
 This function returns a matrix of pairwise comparisons between populations/traits. Non-missing values in this matrix represent posterior probabilities that the gene is only associated with one of the two traits/populations.
