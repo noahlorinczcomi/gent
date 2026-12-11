@@ -6,7 +6,7 @@ Command-line interface for **gent** — Gene-based Association Testing using GWA
 
 ```bash
 git clone https://github.com/noahlorinczcomi/gent.git
-cd cli
+cd gent/cli
 pixi install
 pixi run fetch-ld EUR ./ld_matrices
 pixi run gent \
@@ -37,7 +37,11 @@ cd gent/cli
 pixi install
 ```
 
-`pixi install` creates an isolated environment containing R and all required packages (`data.table`, `dplyr`, `tidyr`, `mvnfast`, `susieR`, `ggplot2`, `ggrepel`, `optparse`). No system-wide R installation is needed.
+`pixi install` creates an isolated environment containing R and all required packages (`data.table`, `dplyr`, `tidyr`, `mvnfast`, `susieR`, `ggplot2`, `ggrepel`, `optparse`, `pkgload`). No system-wide R installation is needed.
+
+The CLI loads the `gent` package straight from this repository checkout (via `pkgload::load_all()`), so it always runs the same code as the R package.
+
+If `pixi install` reports an unsupported lock file version, update pixi with `pixi self-update`.
 
 ## LD Reference Data
 
@@ -75,7 +79,7 @@ All commands are run from within the `gent/cli/` directory.
 pixi run fetch-ld <population> [output_dir]
 ```
 
-Downloads and extracts LD reference matrices from Zenodo. `output_dir` defaults to the current directory.
+Downloads and extracts LD reference matrices from Zenodo. `output_dir` defaults to the current directory. Interrupted downloads are retried and resume where they left off; rerunning the command also resumes from any leftover `.part` file.
 
 ```bash
 pixi run fetch-ld EUR ./ld_matrices     # single population
@@ -100,14 +104,15 @@ pixi run gent --gwas <file> --ld-dir <dir> --ld-pop <pop> [options]
 | `--ld-dir` | — | Path to LD reference directory |
 | `--ld-pop` | `EUR` | LD population: `EUR`, `AFR`, `EAS`, `SAS`, `AMR`. For `mugent`, comma-separated |
 | `--build` | `grch37` | Genomic build: `grch37` (hg19) or `grch38` (hg38) |
-| `--kb-window` | `50` | Kilobase window around each gene boundary |
+| `--kb-window` | `20` | Kilobase window around each gene boundary |
 | `--snp` | `rsid` | Column name for SNP rsID |
 | `--chr` | `chr` | Column name for chromosome |
 | `--pos` | `position` | Column name for base pair position |
 | `--ea` | `effect_allele` | Column name for effect allele |
 | `--z` | `z` | Column name for Z-statistic |
 | `--out` | `gent_results.csv` | Output CSV file path |
-| `--verbose` | `TRUE` | Print progress |
+| `--verbose` | on | Print progress (the default) |
+| `--quiet` | off | Do not print progress |
 
 GWAS files are read with `data.table::fread()`, which auto-detects tab/comma separators.
 
