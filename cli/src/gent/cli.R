@@ -50,8 +50,12 @@ option_list <- list(
     help = "Output file path for results (CSV). For mugent, three files are written with the suffixes _MuGenT.csv, _MuGenT-PH.csv, and _MuGenT-Pleiotropy.csv [default: %default]"
   ),
   make_option(
-    c("--verbose"), action = "store_true", default = TRUE,
-    help = "Print progress to the console [default: TRUE]"
+    c("--verbose"), action = "store_true", dest = "verbose", default = TRUE,
+    help = "Print progress to the console (the default)"
+  ),
+  make_option(
+    c("--quiet"), action = "store_false", dest = "verbose",
+    help = "Do not print progress to the console"
   )
 )
 
@@ -65,5 +69,5 @@ opt_parser <- OptionParser(
     "required LD directory structure and how to download reference data.",
     sep = "\n"
   ),
-  usage = "pixi run run-gent --gwas <file> --ld-dir <dir> --ld-pop <pop> [options]"
+  usage = "pixi run gent --gwas <file> --ld-dir <dir> --ld-pop <pop> [options]"
 )

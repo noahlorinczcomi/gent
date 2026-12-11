@@ -4,8 +4,13 @@
 import argparse
 import os
 import tarfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
+
+RETRIES = 5
+CHUNK = 1 << 20  # 1 MiB
 
 # EUR/EAS/SAS/AMR are true zip archives; AFR parts are gzip-compressed tarballs
 # despite the .zip extension, so they require tar extraction.
@@ -21,8 +26,7 @@ URLS = {
 }
 
 
-def _progress(block_num, block_size, total_size):
-    downloaded = block_num * block_size
+def _progress(downloaded, total_size):
     if total_size > 0:
         pct = min(100.0, downloaded * 100 / total_size)
         print(f"\r  {pct:5.1f}%  {downloaded/1e6:.1f} / {total_size/1e6:.1f} MB", end="", flush=True)
@@ -30,18 +34,62 @@ def _progress(block_num, block_size, total_size):
         print(f"\r  {downloaded/1e6:.1f} MB", end="", flush=True)
 
 
+def download(url, dest_path):
+    """Download url to dest_path, resuming a partial file and retrying on network errors."""
+    part_path = dest_path + ".part"
+    for attempt in range(1, RETRIES + 1):
+        have = os.path.getsize(part_path) if os.path.exists(part_path) else 0
+        req = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
+        try:
+            with urllib.request.urlopen(req) as resp:
+                if have and resp.status != 206:
+                    have = 0  # server ignored the Range header: start over
+                length = resp.headers.get("Content-Length")
+                total = have + int(length) if length else 0
+                with open(part_path, "ab" if have else "wb") as out:
+                    done = have
+                    while True:
+                        chunk = resp.read(CHUNK)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                        done += len(chunk)
+                        _progress(done, total)
+            print()
+            if total and os.path.getsize(part_path) < total:
+                raise urllib.error.URLError("connection closed before download finished")
+            os.replace(part_path, dest_path)
+            return
+        except urllib.error.HTTPError as e:
+            if e.code == 416 and have:  # range not satisfiable: the .part file is already complete
+                os.replace(part_path, dest_path)
+                return
+            if attempt == RETRIES or e.code < 500:
+                raise
+            print(f"\n  HTTP {e.code}; retrying ({attempt}/{RETRIES}) ...")
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+            if attempt == RETRIES:
+                raise
+            print(f"\n  {e}; resuming ({attempt}/{RETRIES}) ...")
+        time.sleep(2 ** attempt)
+
+
 def fetch(fmt, url, dest_dir):
     filename = os.path.basename(url)
     dest_path = os.path.join(dest_dir, filename)
 
     print(f"Downloading {filename} ...")
-    urllib.request.urlretrieve(url, dest_path, reporthook=_progress)
-    print()
+    download(url, dest_path)
 
     print(f"Extracting {filename} ...")
     if fmt == "tar":
         with tarfile.open(dest_path, "r:gz") as tf:
-            tf.extractall(dest_dir)
+            # The "data" filter refuses absolute paths, "..", links outside dest_dir
+            # and special files. Older Pythons without it fall back to the default.
+            if hasattr(tarfile, "data_filter"):
+                tf.extractall(dest_dir, filter="data")
+            else:
+                tf.extractall(dest_dir)
     else:
         with zipfile.ZipFile(dest_path, "r") as zf:
             zf.extractall(dest_dir)

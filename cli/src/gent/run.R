@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 
 # Resolve the directory containing this script so paths stay correct regardless
-# of the working directory from which `pixi run run-gent` is invoked.
+# of the working directory from which `pixi run gent` is invoked.
 args0 <- commandArgs(FALSE)
 file_arg <- args0[grep("--file=", args0)]
 if (length(file_arg) > 0) {
@@ -10,21 +10,20 @@ if (length(file_arg) > 0) {
   script_dir <- getwd()
 }
 
-gent_root     <- normalizePath(file.path(script_dir, "../../../"))
-gent_r_dir    <- file.path(gent_root, "R")
-gent_data_dir <- file.path(gent_root, "data")
+gent_root <- normalizePath(file.path(script_dir, "../../../"))
 
 source(file.path(script_dir, "cli.R"))
 source(file.path(script_dir, "utils.R"))
 
-# Install a data() override in the global env so that calls like
-# data(EnsemblHg19GenePos) inside functions.r resolve from local .rda files.
-data <- make_data_loader(gent_data_dir)
-
-load_gent_functions(gent_r_dir)
-
 # ── Parse arguments ────────────────────────────────────────────────────────────
+# Parse before loading gent so --help returns immediately.
 opt <- parse_args(opt_parser)
+
+load_gent(gent_root)
+
+# Resolve --out against the directory the user ran from, before any analysis runs.
+path_out <- path.expand(opt$out)
+if (!grepl("^(/|[A-Za-z]:)", path_out)) path_out <- file.path(getwd(), path_out)
 
 if (is.null(opt$gwas)) {
   stop("--gwas is required. Run with --help for usage.")
@@ -66,7 +65,6 @@ if (test_type == "gent") {
     verbose        = opt$verbose
   )
 
-  path_out = normalizePath(opt$out, mustWork = FALSE)
   write_results(results, path_out, "gent")
 }
 
@@ -109,6 +107,5 @@ if (test_type == "mugent") {
     verbose              = opt$verbose
   )
 
-  path_out = normalizePath(opt$out, mustWork = FALSE)
   write_results(results, path_out, "mugent")
 }

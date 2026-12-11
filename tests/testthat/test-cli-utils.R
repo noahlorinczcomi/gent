@@ -23,37 +23,6 @@ test_that("split_csv_arg() returns a character vector", {
   expect_length(result, 3L)
 })
 
-# ── make_data_loader ──────────────────────────────────────────────────────────
-
-test_that("make_data_loader() returns a function", {
-  loader <- make_data_loader(tempdir())
-  expect_true(is.function(loader))
-})
-
-test_that("make_data_loader() loads an .rda file into the specified environment", {
-  tmp <- tempdir()
-  test_obj <- list(a = 1, b = 2)
-  save(test_obj, file = file.path(tmp, "test_obj.rda"))
-
-  env <- new.env(parent = emptyenv())
-  loader <- make_data_loader(tmp)
-  loader(test_obj, envir = env)
-
-  expect_true(exists("test_obj", envir = env))
-  expect_equal(env$test_obj, test_obj)
-})
-
-test_that("make_data_loader() returns NULL invisibly when the .rda is absent", {
-  # Point at an empty dir so the fallback path is exercised without actually
-  # needing base::data() to resolve a named dataset in a package context.
-  tmp <- tempfile(); dir.create(tmp)
-  on.exit(unlink(tmp, recursive = TRUE))
-  loader <- make_data_loader(tmp)
-  # No .rda exists; base::data() will be tried and will throw — that is fine to
-  # test by verifying the loader at least reaches the fallback branch.
-  expect_error(loader(no_such_dataset_xyz))
-})
-
 # ── read_gwas ─────────────────────────────────────────────────────────────────
 
 test_that("read_gwas() reads a tab-separated file into a data.frame", {
