@@ -6,6 +6,13 @@ Base URL for commits: `https://github.com/noahlorinczcomi/gent/commit/<hash>`
 
 ---
 
+## 2026-12-10 — v0.1.2
+
+> **Upgrade if you use `mugent_genomewide()`, `wgent_genomewide()` or `pixi run gent --test mugent`.** In v0.1.0 and v0.1.1 (and since 2025-10-18), `mugent_genomewide()` silently returned empty results, and `wgent_genomewide()` did the same with its default `verbose = TRUE`. Results from those versions should be re-run. `gent_genomewide()` and the single-gene functions (`gent()`, `mugent()`, `mugent_ph()`, `mugent_pleio()`) were not affected.
+
+- chore: release v0.1.2 (`DESCRIPTION` and `cli/pixi.toml` → `0.1.2`)
+- fix: repair genome-wide MuGenT/wGenT and clean up the CLI (#23) (`mugent_genomewide()`/`wgent_genomewide()` no longer skip every gene; `wgent_genomewide()` uses the right chromosome; `*_genomewide()` restore the working directory; the CLI loads the package via `pkgload`, adds `--quiet`, and `fetch-ld` resumes interrupted downloads; removed `LD.fetch`) — [`c5f9a17`](https://github.com/noahlorinczcomi/gent/commit/c5f9a175244edd04e2146d844890f6380addbf0b)
+
 ## 2026-12-10 — v0.1.1
 
 - chore: release v0.1.1 (`Version: 0.1` → `0.1.1` in `DESCRIPTION`)
