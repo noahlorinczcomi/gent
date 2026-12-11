@@ -1,4 +1,5 @@
 [![DOI](https://zenodo.org/badge/839937647.svg)](https://doi.org/10.5281/zenodo.17449854)
+[![R-CMD-check](https://github.com/noahlorinczcomi/gent/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/noahlorinczcomi/gent/actions/workflows/R-CMD-check.yaml)
 
 [![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&pause=1000&color=0BB600&width=435&lines=gent%3A+gene-based+association+testing)](https://git.io/typing-svg)
 
