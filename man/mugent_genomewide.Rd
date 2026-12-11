@@ -94,13 +94,13 @@ mugent_genomewide(
   gwas_list = list(EUR=eur_gwas, AFR=afr_gwas),
   ld_population_list = list(EUR='EUR', AFR='AFR'),
   ld_directory = 'ld_matrices',
-  build 'grch37',
+  build = 'grch37',
   KbWindow = 50,
   snp_list = list(EUR='rsid', AFR='rsid'),
   chromosome_list = list(EUR='#CHR', AFR='#CHR'),
   position_list = list(EUR='POS', AFR='POS'),
   effect_allele_list = list(EUR='ALT', AFR='ALT'),
   z_statistic_list = list(EUR='z', AFR='z'),
-  verbose = TRUE.
+  verbose = TRUE,
   return_snp_gene_pairs = FALSE)
 }
