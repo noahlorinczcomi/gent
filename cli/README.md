@@ -24,7 +24,6 @@ pixi run gent \
 
 ## Requirements
 
-- [Git](https://git-scm.com/)
 - [pixi](https://pixi.sh/) — cross-platform package manager (installs all R dependencies automatically)
 
 ## Installation
