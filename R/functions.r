@@ -344,6 +344,7 @@ gent_genomewide=function(gwas,
                          index=NULL,
                          verbose=TRUE,
                          return_snp_gene_pairs=FALSE) {
+  old_wd=getwd(); on.exit(setwd(old_wd),add=TRUE) # this function setwd()s into ld_directory
   # configure directories
   ld_directory=normalizePath(ld_directory)
   # check build
@@ -522,6 +523,7 @@ mugent_genomewide=function(
     index=NULL,
     verbose=TRUE,
     return_snp_gene_pairs=FALSE) {
+  old_wd=getwd(); on.exit(setwd(old_wd),add=TRUE) # this function setwd()s into ld_directory
   # configure directories
   ld_directory=normalizePath(ld_directory)
   # check genomic build
@@ -571,6 +573,7 @@ mugent_genomewide=function(
     ## load LD matrices (about 0.5 gb per chromsome per population)
     index_chr=index %>% filter(chr==chrs[cc])
     genes=unique(index_chr$symbol)
+    ngenes=length(genes)
     npassed=0
     for(i in 1:length(genes)) {
       tryCatch(
@@ -872,6 +875,7 @@ wgent_genomewide=function(gwas,
                           index=NULL,
                           verbose=TRUE,
                           return_snp_gene_pairs=FALSE) {
+  old_wd=getwd(); on.exit(setwd(old_wd),add=TRUE) # this function setwd()s into ld_directory
   # configure directories
   ld_directory=normalizePath(ld_directory)
   # confirm build
@@ -909,10 +913,11 @@ wgent_genomewide=function(gwas,
   for(cc in 1:length(chrs)) {
     setwd(ld_directory)
     setwd(ld_population)
-    setwd(paste0('chr',cc))
+    setwd(paste0('chr',chrs[cc]))
     gwas_chr=gwas %>% filter(chr==chrs[cc])
-    index_chr=index %>% filter(chr==cc)
+    index_chr=index %>% filter(chr==chrs[cc])
     genes=unique(index_chr$symbol)
+    ngenes=length(genes)
     npassed=0
     chrlist=list()
     for(i in 1:length(genes)) {
