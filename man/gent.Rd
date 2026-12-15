@@ -10,7 +10,7 @@ gent(
   A = NULL,
   xqtl_Z = NULL,
   chisquares = NULL,
-  method = c("gamma", "saddlepoint")
+  method = c("saddlepoint", "gamma")
 )
 }
 \arguments{
@@ -25,8 +25,8 @@ gent(
 \item{chisquares}{SNP chi-square statistics. If you supply a value for this and leave \code{A} and \code{xqtl_Z} empty, it is equivalent to supplying \code{zs} and \code{LD}.}
 
 \item{method}{How the P-value is computed from the null distribution of the test statistic, which is a weighted sum of chi-square(1) variables.
-\code{"gamma"} (default) matches its first two moments with a Gamma distribution.
-\code{"saddlepoint"} uses the saddlepoint approximation (Kuonen 1999) of its exact distribution, which is more accurate in the far tail (small P-values).
+\code{"saddlepoint"} (default) uses the saddlepoint approximation (Kuonen 1999) of its exact distribution, which is accurate in the far tail (small P-values).
+\code{"gamma"} matches its first two moments with a Gamma distribution; it overstates significance in the far tail and fails for indefinite \code{A}.
 The saddlepoint method works with any symmetric weight matrix \code{A}, including non-diagonal and indefinite ones.}
 }
 \value{
@@ -35,8 +35,8 @@ A list with these components:
 \item \code{pval}: P-value for testing H0: gene is not associated with trait, computed with \code{method}.
 \item \code{shape}: shape parameter of null (Gamma) distribution.
 \item \code{rate}: rate parameter of null (Gamma) distribution.
-\item \code{mu_h0}: expectation of null (Gamma) distribution.
-\item \code{sigma2_h0}: variance of null (Gamma) distribution.
+\item \code{mu_h0}: null expectation.
+\item \code{sigma2_h0}: null variance.
 }
 }
 \description{
@@ -47,5 +47,5 @@ This function performs a single gene-based association test.
 LD=cov2cor(rWishart(1,100,diag(5))[,,1])
 z=c(mvnfast::rmvn(1,rep(0,5),diag(5)))
 gent(z,LD)
-gent(z,LD,method="saddlepoint")
+gent(z,LD,method="gamma")
 }

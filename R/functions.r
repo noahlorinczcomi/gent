@@ -7,16 +7,16 @@
 #' @param xqtl_Z An m x p matrix of xQTL effect sizes (e.g., Z-statistics). Rows correspond to SNPs; columns correspond to tissues or xQTL types.
 #' @param chisquares SNP chi-square statistics. If you supply a value for this and leave \code{A} and \code{xqtl_Z} empty, it is equivalent to supplying \code{zs} and \code{LD}.
 #' @param method How the P-value is computed from the null distribution of the test statistic, which is a weighted sum of chi-square(1) variables.
-#'   \code{"gamma"} (default) matches its first two moments with a Gamma distribution.
-#'   \code{"saddlepoint"} uses the saddlepoint approximation (Kuonen 1999) of its exact distribution, which is more accurate in the far tail (small P-values).
+#'   \code{"saddlepoint"} (default) uses the saddlepoint approximation (Kuonen 1999) of its exact distribution, which is accurate in the far tail (small P-values).
+#'   \code{"gamma"} matches its first two moments with a Gamma distribution; it overstates significance in the far tail and fails for indefinite \code{A}.
 #'   The saddlepoint method works with any symmetric weight matrix \code{A}, including non-diagonal and indefinite ones.
 #' @return A list with these components:
 #' \itemize{
 #'  \item \code{pval}: P-value for testing H0: gene is not associated with trait, computed with \code{method}.
 #'  \item \code{shape}: shape parameter of null (Gamma) distribution.
 #'  \item \code{rate}: rate parameter of null (Gamma) distribution.
-#'  \item \code{mu_h0}: expectation of null (Gamma) distribution.
-#'  \item \code{sigma2_h0}: variance of null (Gamma) distribution.
+#'  \item \code{mu_h0}: null expectation.
+#'  \item \code{sigma2_h0}: null variance.
 #' }
 #'
 #' @export
@@ -25,9 +25,9 @@
 #' LD=cov2cor(rWishart(1,100,diag(5))[,,1])
 #' z=c(mvnfast::rmvn(1,rep(0,5),diag(5)))
 #' gent(z,LD)
-#' gent(z,LD,method="saddlepoint")
+#' gent(z,LD,method="gamma")
 gent=function (zs = NULL, LD, A = NULL, xqtl_Z = NULL, chisquares = NULL,
-               method = c("gamma", "saddlepoint")) {
+               method = c("saddlepoint", "gamma")) {
   method = match.arg(method)
   if (!is.null(A) & !is.null(xqtl_Z)) stop("supply A or xqtl_Z, not both")
   W = NULL # weight matrix of the quadratic form zs' W zs (NULL = identity)

@@ -84,11 +84,12 @@ test_that("gent() p-value decreases monotonically as signal strength grows", {
 
 # ---- saddlepoint approximation (method = "saddlepoint") ----
 
-test_that("gent() defaults to the Gamma approximation", {
+test_that("gent() defaults to the saddlepoint approximation", {
   set.seed(5)
   zs <- rnorm(6)
   R <- cov2cor(rWishart(1, 50, diag(6))[, , 1])
-  expect_identical(gent(zs, R), gent(zs, R, method = "gamma"))
+  expect_identical(gent(zs, R), gent(zs, R, method = "saddlepoint"))
+  expect_true(is.finite(gent(zs, R, method = "gamma")$pval))
   expect_error(gent(zs, R, method = "exact"))
 })
 
@@ -163,12 +164,12 @@ test_that("gent() uses zs' A zs and treats a non-symmetric A as its symmetric pa
   # Under zs' A^2 zs = 9 zs' P zs this would not hold.
   Q <- qr.Q(qr(matrix(rnorm(m * 2), m)))
   P <- tcrossprod(Q)
-  expect_equal(gent(zs, diag(m), A = 3 * P)$pval,
+  expect_equal(gent(zs, diag(m), A = 3 * P, method = "gamma")$pval,
                pchisq(c(t(zs) %*% P %*% zs), 2, lower.tail = FALSE), tolerance = 1e-10)
 })
 
 test_that("gent() with xqtl_Z works for a single-SNP gene", {
-  r <- gent(2, matrix(1), xqtl_Z = matrix(c(1.5, -0.5), 1))
+  r <- gent(2, matrix(1), xqtl_Z = matrix(c(1.5, -0.5), 1), method = "gamma")
   # one SNP: statistic is w * z^2 with null w * chisq_1, so P = P(chisq_1 > z^2)
   expect_equal(r$pval, pchisq(4, 1, lower.tail = FALSE), tolerance = 1e-10)
   r2 <- gent(2, matrix(1), xqtl_Z = matrix(c(1.5, -0.5), 1), method = "saddlepoint")
