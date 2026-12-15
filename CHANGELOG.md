@@ -2,6 +2,8 @@
 
 All notable changes to this repository are listed here, newest first.
 
+> **Release notes for versions after v0.2.0 are in [NEWS.md](NEWS.md)**, which [release-please](https://github.com/googleapis/release-please) writes automatically from commit messages. This file keeps the history through v0.2.0.
+
 Base URL for commits: `https://github.com/noahlorinczcomi/gent/commit/<hash>`
 
 ---

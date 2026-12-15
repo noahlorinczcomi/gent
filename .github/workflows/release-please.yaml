@@ -1,0 +1,34 @@
+# Automates releases with release-please (https://github.com/googleapis/release-please).
+#
+# On every push to main, release-please reads the conventional-commit messages
+# (feat:, fix:, ...) since the last release and keeps a "chore(main): release X.Y.Z"
+# pull request open. That PR bumps Version in DESCRIPTION and version in
+# cli/pixi.toml and adds the release notes to NEWS.md. Merging it tags vX.Y.Z
+# and publishes the GitHub release.
+#
+# Versioning (pre-1.0): fix: -> patch, feat: -> minor, breaking change (feat!: or a
+# BREAKING CHANGE: footer) -> minor too, until the package reaches 1.0.0.
+# Configuration: release-please-config.json and .release-please-manifest.json.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
