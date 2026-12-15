@@ -3,12 +3,16 @@
 #' This function performs a single gene-based association test.
 #' @param zs vector of SNP-specific Z-statistics from GWAS whose indices correspond to those of \code{LD}
 #' @param LD LD matrix whose row/column indices correspond to the indices of \code{zs}
-#' @param A A weight matrix which forms the quadratic form \code{zs}'(A^2)\code{zs}. Equivalent to setting zs<-A%*%zs. Weights SNPs in gene-based testing.
+#' @param A A weight matrix which forms the test statistic \code{zs}' A \code{zs}. Weights SNPs in gene-based testing. Only the symmetric part \code{(A + t(A))/2} affects the statistic, so a non-symmetric \code{A} is replaced by it.
 #' @param xqtl_Z An m x p matrix of xQTL effect sizes (e.g., Z-statistics). Rows correspond to SNPs; columns correspond to tissues or xQTL types.
 #' @param chisquares SNP chi-square statistics. If you supply a value for this and leave \code{A} and \code{xqtl_Z} empty, it is equivalent to supplying \code{zs} and \code{LD}.
+#' @param method How the P-value is computed from the null distribution of the test statistic, which is a weighted sum of chi-square(1) variables.
+#'   \code{"gamma"} (default) matches its first two moments with a Gamma distribution.
+#'   \code{"saddlepoint"} uses the saddlepoint approximation (Kuonen 1999) of its exact distribution, which is more accurate in the far tail (small P-values).
+#'   The saddlepoint method works with any symmetric weight matrix \code{A}, including non-diagonal and indefinite ones.
 #' @return A list with these components:
 #' \itemize{
-#'  \item \code{pval}: P-value for testing H0: gene is not associated with trait.
+#'  \item \code{pval}: P-value for testing H0: gene is not associated with trait, computed with \code{method}.
 #'  \item \code{shape}: shape parameter of null (Gamma) distribution.
 #'  \item \code{rate}: rate parameter of null (Gamma) distribution.
 #'  \item \code{mu_h0}: expectation of null (Gamma) distribution.
@@ -21,31 +25,44 @@
 #' LD=cov2cor(rWishart(1,100,diag(5))[,,1])
 #' z=c(mvnfast::rmvn(1,rep(0,5),diag(5)))
 #' gent(z,LD)
-gent=function (zs = NULL, LD, A = NULL, xqtl_Z = NULL, chisquares = NULL) {
+#' gent(z,LD,method="saddlepoint")
+gent=function (zs = NULL, LD, A = NULL, xqtl_Z = NULL, chisquares = NULL,
+               method = c("gamma", "saddlepoint")) {
+  method = match.arg(method)
+  if (!is.null(A) & !is.null(xqtl_Z)) stop("supply A or xqtl_Z, not both")
+  W = NULL # weight matrix of the quadratic form zs' W zs (NULL = identity)
   if (is.null(A) & is.null(xqtl_Z)) {
     mu = tr(LD)
     trASAS = tr(LD %*% LD)
     y = sum(zs^2)
   }
   else if (!is.null(A) & is.null(xqtl_Z)) {
+    A = as.matrix(A)
+    A = (A + t(A)) / 2 # zs' A zs depends only on the symmetric part; the variance formula needs it
     mu = tr(A %*% LD)
     trASAS = tr(A %*% LD %*% A %*% LD)
     y = c(t(zs) %*% A %*% zs)
+    W = A
   }
   else if (is.null(A) & !is.null(xqtl_Z)) {
     xqtl_Z = as.matrix(xqtl_Z)
     m = nrow(xqtl_Z)
     p = ncol(xqtl_Z)
-    L = diag(c(rowSums(xqtl_Z^2)))/sqrt(m * p)
+    L = diag(c(rowSums(xqtl_Z^2)), nrow = m)/sqrt(m * p)
     mu = tr(L %*% LD)
     trASAS = tr(L %*% LD %*% L %*% LD)
     y = c(t(zs) %*% L %*% zs)
+    W = L
   }
   if (!is.null(chisquares)) y = sum(chisquares)
   sigma2 = 2 * trASAS
   beta = mu/sigma2
   alpha = beta * mu
-  pval = pgamma(y, shape = alpha, rate = beta, lower.tail = FALSE)
+  if (method == "gamma") {
+    pval = pgamma(y, shape = alpha, rate = beta, lower.tail = FALSE)
+  } else {
+    pval = spa_quadform(y, gent_null_eigenvalues(LD, W))
+  }
   out=list(pval = pval, shape = alpha, rate = beta, mu_h0 = mu, sigma2_h0 = sigma2)
   out=lapply(out,c)
   return(out)
@@ -956,10 +973,10 @@ wgent_genomewide=function(gwas,
           # make sure data contains SNPs for this gene
           if(length(betahat)==0) stop()
           rownames(ld)=colnames(ld)=ldrn
-          ld=ld[gwas_chri$rsid,gwas_chri$rsid]
+          ld=ld[gwas_chri$rsid,gwas_chri$rsid,drop=FALSE]
           # transform LD to be covariance matrix of estimated effect sizes (the math works out)
-          D=diag(c(se))
-          W=diag(c(w))
+          D=diag(c(se),nrow=length(se))
+          W=diag(c(w),nrow=length(w))
           result=gent(zs=betahat,LD=D%*%ld%*%D,A=W^2) # squared bc weighted version is W%*%betahat
           result_unweighted=gent(zs=betahat/se,LD=ld)
           toadd=as.data.frame(result) %>%
