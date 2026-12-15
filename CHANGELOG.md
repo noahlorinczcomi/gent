@@ -6,6 +6,13 @@ Base URL for commits: `https://github.com/noahlorinczcomi/gent/commit/<hash>`
 
 ---
 
+## 2026-12-14 — v0.2.0
+
+> **Default P-values from `gent()` have changed.** `gent()` and the functions that call it, such as `gent_genomewide()` and `wgent_genomewide()`, now compute P-values with the saddlepoint approximation instead of the Gamma approximation. The Gamma approximation overstated significance in the tail, often by orders of magnitude, so small P-values from earlier versions will generally become larger. Pass `method = "gamma"` to reproduce earlier results.
+
+- chore: release v0.2.0 (`DESCRIPTION` and `cli/pixi.toml` → `0.2.0`)
+- feat: Saddlepoint approximation of P-values (#26) (new `method = c("saddlepoint", "gamma")` in `gent()`, defaulting to saddlepoint; any symmetric `A` works, including indefinite; a non-symmetric `A` is replaced by its symmetric part, fixing the Gamma variance; `A` is documented as `zs' A zs`; single-SNP genes work in `gent(..., xqtl_Z = )` and `wgent_genomewide()`) — [`1404bb9`](https://github.com/noahlorinczcomi/gent/commit/1404bb991dd4727640002c19b5f6f94374ae9044)
+
 ## 2026-12-10 — v0.1.2
 
 > **Upgrade if you use `mugent_genomewide()`, `wgent_genomewide()` or `pixi run gent --test mugent`.** In v0.1.0 and v0.1.1 (and since 2025-10-18), `mugent_genomewide()` silently returned empty results, and `wgent_genomewide()` did the same with its default `verbose = TRUE`. Results from those versions should be re-run. `gent_genomewide()` and the single-gene functions (`gent()`, `mugent()`, `mugent_ph()`, `mugent_pleio()`) were not affected.
