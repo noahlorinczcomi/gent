@@ -4,7 +4,10 @@
 [![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&pause=1000&color=0BB600&width=435&lines=gent%3A+gene-based+association+testing)](https://git.io/typing-svg)
 
 > [!NOTE]
-> `gent` can be run from the command line using the [`cli/`](cli/) repo. Follow the [link](cli/) for more details.
+> `gent` can be also run from the command line using the [`cli/`](cli/) repo. Follow the [link](cli/) for more details.
+
+> [!IMPORTANT]
+> `gent(method="saddlepoint")` (default) will use Saddlepoint approximation to compute the P-value' `gent(method="gamma")` will use Gamma approximation.
 
 ## TL;DR
 
